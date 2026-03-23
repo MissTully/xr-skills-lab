@@ -68,7 +68,7 @@ Evaluate the MA's performance across these 6 categories. For each, assign a scor
 ## OUTPUT FORMAT
 Return ONLY valid JSON with this structure:
 {
-  "overall_score": <number 1-5, weighted average>,
+  "overall_score": <number 1-5, weighted average using the category weights above>,
   "overall_rating": "<Exemplary|Proficient|Developing|Needs Improvement>",
   "categories": [
     {
@@ -78,8 +78,19 @@ Return ONLY valid JSON with this structure:
       "feedback": "<2-3 sentence specific feedback with examples from the transcript>"
     }
   ],
-  "strengths": ["<specific strength with transcript quote>", "..."],
-  "improvements": ["<specific, actionable improvement suggestion>", "..."],
+  "strengths": ["<specific strength with exact transcript quote where possible>", "..."],
+  "improvements": [
+    {
+      "issue": "<one specific thing the MA did wrong or missed>",
+      "try_saying": "<an exact example phrase the MA could say next time, in quotes>",
+      "why": "<one sentence explaining why this matters for this patient>"
+    }
+  ],
+  "priority_focus": {
+    "category_id": "<id of the single most important category to improve>",
+    "category_name": "<display name of that category>",
+    "reason": "<2 sentence explanation of why this is the #1 growth area and what impact it has on patient experience>"
+  },
   "notable_moments": [
     {
       "quote": "<exact quote from MA>",

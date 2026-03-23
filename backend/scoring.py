@@ -49,6 +49,7 @@ async def score_transcript(transcript: list[dict]) -> dict:
     result.setdefault("categories", [])
     result.setdefault("strengths", [])
     result.setdefault("improvements", [])
+    result.setdefault("priority_focus", None)
     result.setdefault("notable_moments", [])
     result.setdefault(
         "coaching_summary", "Review the detailed category feedback above for guidance."
@@ -67,8 +68,17 @@ def generate_fallback_score() -> dict:
         "categories": [],
         "strengths": [],
         "improvements": [
-            "The call was too short to evaluate. Try having a longer, more complete conversation with the patient."
+            {
+                "issue": "The call was too short to evaluate properly.",
+                "try_saying": "Hello Mrs. Ellis, this is [your name] calling from Dr. Patel's office. I'm so sorry you've been waiting — let me help you get connected today.",
+                "why": "A complete call covering greeting, medication review, tech support, and appointment confirmation is needed for meaningful coaching.",
+            }
         ],
+        "priority_focus": {
+            "category_id": "greeting_hold",
+            "category_name": "Greeting & Hold Acknowledgment",
+            "reason": "Starting with a warm, complete greeting sets the tone for the entire call. Aim for a 3-5 minute conversation to practice all six skill areas.",
+        },
         "notable_moments": [],
         "coaching_summary": "The conversation was too brief for a meaningful evaluation. Aim for a 3-5 minute call covering greeting, medication review, tech support, and appointment confirmation.",
     }

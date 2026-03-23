@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Star,
   TrendingUp,
@@ -10,7 +10,11 @@ import {
   Award,
   Target,
   Lightbulb,
+  Crosshair,
+  History,
 } from "lucide-react";
+
+const HISTORY_KEY = "cookie_progress_history";
 
 const CATEGORY_META = {
   greeting_hold: { icon: "👋", color: "blue" },
@@ -62,9 +66,190 @@ function ScoreBar({ score, max = 5 }) {
   );
 }
 
+function ImprovementItem({ item }) {
+  // Handle both old string format and new object format
+  if (typeof item === "string") {
+    return (
+      <li className="text-sm text-gray-700 flex items-start gap-2">
+        <span className="text-amber-500 mt-0.5 flex-shrink-0">→</span>
+        {item}
+      </li>
+    );
+  }
+  return (
+    <li className="space-y-2">
+      <div className="text-sm text-gray-700 flex items-start gap-2">
+        <span className="text-amber-500 mt-0.5 flex-shrink-0">→</span>
+        <span>{item.issue}</span>
+      </div>
+      {item.try_saying && (
+        <div className="ml-4 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
+          <p className="text-xs font-semibold text-blue-600 mb-0.5 uppercase tracking-wide">
+            Try saying
+          </p>
+          <p className="text-sm italic text-blue-900">"{item.try_saying}"</p>
+        </div>
+      )}
+      {item.why && (
+        <p className="ml-4 text-xs text-gray-500 leading-relaxed">{item.why}</p>
+      )}
+    </li>
+  );
+}
+
+function ProgressSparkline({ history }) {
+  if (history.length < 2) return null;
+
+  const scores = history.map((h) => h.overall_score);
+  const min = Math.max(0, Math.min(...scores) - 0.5);
+  const max = Math.min(5, Math.max(...scores) + 0.5);
+  const range = max - min || 1;
+  const W = 200;
+  const H = 48;
+  const pad = 8;
+
+  const points = scores.map((s, i) => {
+    const x = pad + (i / (scores.length - 1)) * (W - pad * 2);
+    const y = H - pad - ((s - min) / range) * (H - pad * 2);
+    return `${x},${y}`;
+  });
+
+  const lastScore = scores[scores.length - 1];
+  const prevScore = scores[scores.length - 2];
+  const trend = lastScore - prevScore;
+
+  return (
+    <div className="flex items-center gap-3">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-32 h-10" preserveAspectRatio="none">
+        <polyline
+          points={points.join(" ")}
+          fill="none"
+          stroke="#f59e0b"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {scores.map((s, i) => {
+          const [x, y] = points[i].split(",").map(Number);
+          return (
+            <circle
+              key={i}
+              cx={x}
+              cy={y}
+              r={i === scores.length - 1 ? 4 : 2.5}
+              fill={i === scores.length - 1 ? "#f59e0b" : "#fcd34d"}
+            />
+          );
+        })}
+      </svg>
+      <span
+        className={`text-xs font-medium flex items-center gap-0.5 ${
+          trend > 0 ? "text-green-600" : trend < 0 ? "text-red-500" : "text-gray-400"
+        }`}
+      >
+        {trend > 0 ? "▲" : trend < 0 ? "▼" : "—"}
+        {trend !== 0 ? Math.abs(trend).toFixed(1) : "No change"}
+      </span>
+    </div>
+  );
+}
+
+function ProgressHistory({ history }) {
+  if (history.length === 0) return null;
+
+  const ratingColor = (rating) =>
+    rating === "Exemplary"
+      ? "text-green-700 bg-green-100"
+      : rating === "Proficient"
+      ? "text-blue-700 bg-blue-100"
+      : rating === "Developing"
+      ? "text-amber-700 bg-amber-100"
+      : "text-red-700 bg-red-100";
+
+  return (
+    <div className="card">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <History className="w-5 h-5 text-gray-500" />
+          <h3 className="font-semibold text-gray-900">Your Progress</h3>
+        </div>
+        {history.length >= 2 && <ProgressSparkline history={history} />}
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {history.map((entry, i) => {
+          const isLatest = i === history.length - 1;
+          const date = new Date(entry.date);
+          const label = date.toLocaleDateString(undefined, {
+            month: "short",
+            day: "numeric",
+          });
+          return (
+            <div
+              key={i}
+              className={`flex-shrink-0 rounded-lg p-3 text-center min-w-[72px] border ${
+                isLatest
+                  ? "border-cookie-400 bg-cookie-50"
+                  : "border-gray-100 bg-gray-50"
+              }`}
+            >
+              <p className="text-xs text-gray-500 mb-1">
+                {isLatest ? "Latest" : label}
+              </p>
+              <p
+                className={`text-xl font-bold ${
+                  isLatest ? "text-cookie-600" : "text-gray-700"
+                }`}
+              >
+                {entry.overall_score.toFixed(1)}
+              </p>
+              <span
+                className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${ratingColor(entry.overall_rating)}`}
+              >
+                {entry.overall_rating}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function CoachingDashboard({ transcript, scores, onRetry }) {
   const [expandedCategory, setExpandedCategory] = useState(null);
   const [showTranscript, setShowTranscript] = useState(false);
+  const [history, setHistory] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  // Save this attempt to history whenever a real score arrives
+  useEffect(() => {
+    if (!scores || scores.overall_score === 0) return;
+    const entry = {
+      date: new Date().toISOString(),
+      overall_score: scores.overall_score,
+      overall_rating: scores.overall_rating,
+      categories: (scores.categories || []).map((c) => ({
+        id: c.id,
+        name: c.name,
+        score: c.score,
+      })),
+    };
+    setHistory((prev) => {
+      // Avoid double-saving on re-render
+      const last = prev[prev.length - 1];
+      if (last && Math.abs(new Date(last.date) - new Date(entry.date)) < 5000) {
+        return prev;
+      }
+      const updated = [...prev, entry].slice(-10);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+      return updated;
+    });
+  }, [scores]);
 
   // Handle loading / missing scores
   if (!scores) {
@@ -97,6 +282,8 @@ export default function CoachingDashboard({ transcript, scores, onRetry }) {
       ? "text-amber-600 bg-amber-50 border-amber-200"
       : "text-red-600 bg-red-50 border-red-200";
 
+  const priorityFocus = scores.priority_focus;
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Header */}
@@ -128,6 +315,28 @@ export default function CoachingDashboard({ transcript, scores, onRetry }) {
         </div>
       </div>
 
+      {/* Priority Focus — #1 thing to work on */}
+      {priorityFocus && (
+        <div className="card border-2 border-amber-300 bg-amber-50">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 bg-amber-400 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+              <Crosshair className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-0.5">
+                #1 Focus for Next Time
+              </p>
+              <p className="font-semibold text-gray-900">
+                {priorityFocus.category_name}
+              </p>
+              <p className="text-sm text-gray-700 mt-1 leading-relaxed">
+                {priorityFocus.reason}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Strengths & Improvements */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Strengths */}
@@ -155,12 +364,9 @@ export default function CoachingDashboard({ transcript, scores, onRetry }) {
             <Target className="w-5 h-5 text-amber-600" />
             <h3 className="font-semibold text-gray-900">Areas to Grow</h3>
           </div>
-          <ul className="space-y-2">
-            {(scores.improvements || []).map((s, i) => (
-              <li key={i} className="text-sm text-gray-700 flex items-start gap-2">
-                <span className="text-amber-500 mt-0.5 flex-shrink-0">→</span>
-                {s}
-              </li>
+          <ul className="space-y-3">
+            {(scores.improvements || []).map((item, i) => (
+              <ImprovementItem key={i} item={item} />
             ))}
             {(!scores.improvements || scores.improvements.length === 0) && (
               <li className="text-sm text-gray-400 italic">No specific improvements noted</li>
@@ -178,10 +384,13 @@ export default function CoachingDashboard({ transcript, scores, onRetry }) {
           {(scores.categories || []).map((cat) => {
             const meta = CATEGORY_META[cat.id] || { icon: "📊", color: "gray" };
             const isExpanded = expandedCategory === cat.id;
+            const isFocus = priorityFocus && cat.id === priorityFocus.category_id;
             return (
               <div
                 key={cat.id}
-                className="border border-gray-100 rounded-lg overflow-hidden"
+                className={`border rounded-lg overflow-hidden ${
+                  isFocus ? "border-amber-300" : "border-gray-100"
+                }`}
               >
                 <button
                   onClick={() =>
@@ -191,9 +400,16 @@ export default function CoachingDashboard({ transcript, scores, onRetry }) {
                 >
                   <span className="text-xl">{meta.icon}</span>
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-900">
-                      {cat.name}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium text-gray-900">
+                        {cat.name}
+                      </p>
+                      {isFocus && (
+                        <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-medium">
+                          Focus
+                        </span>
+                      )}
+                    </div>
                     <ScoreBar score={cat.score || 0} />
                   </div>
                   {isExpanded ? (
@@ -261,6 +477,9 @@ export default function CoachingDashboard({ transcript, scores, onRetry }) {
           </p>
         </div>
       )}
+
+      {/* Progress History */}
+      <ProgressHistory history={history} />
 
       {/* Transcript Toggle */}
       <div className="card">
