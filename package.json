@@ -1,0 +1,23 @@
+{
+  "name": "mbpt",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Manual Blood Pressure Trainer — Encountive. Phase 0 repository setup per BLD-MBPT-001.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:core": "vitest run core",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "boundary-check": "node tools/boundary-check/check.mjs",
+    "ci": "npm run typecheck && npm run boundary-check && npm run test"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.10"
+  }
+}

@@ -1,129 +1,62 @@
-# COOKIE — Virtual Call Simulation Prototype
+# Manual Blood Pressure Trainer
 
-An AI-powered training platform where Medical Assistants practice patient interactions through realistic voice simulations, then receive personalized coaching feedback.
+**Encountive** · An AI-tutored trainer that teaches auscultatory blood pressure measurement on real equipment: a camera reads the real aneroid gauge, real recorded Korotkoff sounds play at the pressures the learner actually produces, and a deterministic scorer turns each attempt into defensible evidence of competence.
 
-## Current Scenario: Margaret Ellis Telehealth Follow-Up
+This repository was initialised per **BLD-MBPT-001 Phase 0** (repository, toolchain, boundary check, configuration) on 2026-08-10. The previous prototype it replaced is preserved in git history.
 
-A 72-year-old retired librarian with hypertension calling for a telehealth follow-up. She's been on hold for 12 minutes, has low tech confidence, and is polite but anxious.
+## The one-paragraph version
 
-## Architecture
+The learner performs a real measurement on a partner. A camera converts the aneroid needle angle to pressure 30–60×/second. That pressure feeds an auscultation engine holding individual Korotkoff beats from a real patient, each tagged with the pressure at which it occurred — a beat plays only when the cardiac clock and the audibility rule both agree. The learner marks systolic and diastolic by voice (timestamped at onset, not recognition). Everything lands in an immutable attempt record; a pure scorer produces findings tied to objectives; a trend engine reads across attempts what no single attempt can show.
 
-```
-React + Vite (frontend)  ←→  FastAPI (backend)  ←→  ElevenLabs + OpenAI
-```
-
-- **Frontend**: React + TailwindCSS with ElevenLabs React SDK for voice
-- **Backend**: Python FastAPI for secure API key handling and scoring
-- **Voice AI**: ElevenLabs Conversational AI (voice-powered patient simulation)
-- **Scoring**: OpenAI GPT-4o evaluates transcripts against a coaching rubric
-
-## Quick Start
-
-### 1. Set Up API Keys
+## Getting started
 
 ```bash
-cp .env.example .env
-# Edit .env and add your keys:
-# - ELEVENLABS_API_KEY (from https://elevenlabs.io/app/settings/api-keys)
-# - ELEVENLABS_AGENT_ID (see "Create the Agent" below)
-# - OPENAI_API_KEY (from https://platform.openai.com/api-keys)
+npm ci
+npm run ci        # typecheck + core boundary check + tests
 ```
 
-### 2. Create the ElevenLabs Agent
+The core test suite runs in well under a second. Keep it that way.
 
-1. Go to [ElevenLabs Conversational AI](https://elevenlabs.io/app/conversational-ai)
-2. Click **Create Agent**
-3. Set the **System Prompt** — copy from `frontend/src/data/margaretEllis.js` (the `agentSystemPrompt` export)
-4. Set the **First Message** — copy `agentFirstMessage` from the same file
-5. Choose a warm, mature female voice (Rachel, Dorothy, or Charlotte recommended)
-6. Under **LLM**, select GPT-4o or Claude for the best persona adherence
-7. Copy the **Agent ID** and add it to your `.env` file
+## Structure
 
-### 3. Start the Backend
-
-```bash
-cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-```
-
-### 4. Start the Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-### 5. Open the App
-
-Navigate to [http://localhost:3000](http://localhost:3000)
-
-## Text Fallback Mode
-
-If ElevenLabs keys aren't configured, the app automatically falls back to a **text-based simulation** with scripted responses. This lets you explore the full UI flow (pre-call brief → call → coaching dashboard) without any API keys.
-
-Note: The scoring endpoint requires an OpenAI API key. Without it, you'll see the "Scoring Unavailable" screen after calls.
-
-## Docker (Alternative)
-
-```bash
-docker-compose up
-```
-
-## Project Structure
+Ports-and-adapters with a pure core (ARC-MBPT-001). Dependencies point inward; the rule is enforced by `npm run boundary-check` on every commit, not by review.
 
 ```
-cookie-prototype/
-├── frontend/               # React + Vite app
-│   └── src/
-│       ├── components/     # UI components
-│       │   ├── PreCallBrief.jsx        # Scenario briefing
-│       │   ├── CallSimulation.jsx      # Voice/text call interface
-│       │   ├── CoachingDashboard.jsx   # Post-call scoring
-│       │   ├── TranscriptPanel.jsx     # Live transcript
-│       │   └── AudioVisualizer.jsx     # Call animation
-│       └── data/
-│           └── margaretEllis.js        # Scenario config & prompts
-├── backend/                # FastAPI server
-│   ├── main.py             # API routes
-│   ├── scoring.py          # Transcript evaluation engine
-│   └── scenarios/
-│       └── margaret_ellis.py   # Scenario + rubric prompt
-├── .env.example            # API key template
-├── docker-compose.yml      # One-command deployment
-└── README.md
+/core            pure logic: model, engine, scoring, trends, config loader — imports nothing outward
+/perception      interfaces declared by the core, implemented per platform (gauge, spatial)
+/app             the progressive web application (activity runner, screens, reports)
+/shell           thin native wrapper, added after milestone M5
+/content         versioned data: threshold config, activity definitions, feedback templates
+/cases           clinical case packages — never without a capture protocol record
+/tools           needle-lab, crosswalk-check, boundary-check — never shipped to a learner
+/tests/golden    hand-derived expected scores, run on every commit
+/docs            the document set, ADRs, and the open decisions list
 ```
 
-## Scoring Rubric
+Every directory has a README stating what belongs there and what does not.
 
-The MA is evaluated across 6 categories (from the COOKIE requirements doc):
+## The documents
 
-| Category | Weight | What It Measures |
-|----------|--------|-----------------|
-| Greeting & Hold Acknowledgment | 15% | Warm greeting, sincere apology for wait |
-| Empathy & Rapport Building | 20% | Emotional cue detection, warmth, connection |
-| Technology Support & Patience | 15% | Jargon-free tech help, patience, alternatives |
-| Medication Adherence Assessment | 20% | Open-ended probing, emotional context awareness |
-| Appointment Scheduling & Prep | 15% | Clear confirmation, preparation guidance |
-| Professional & Warm Closure | 15% | Summary, callback info, warm farewell |
+Read in this order if joining: **ARC** (shape) → **UXS** (feel) → **SDD** (detail) → **BLD** (sequence). See `docs/README-document-set.md` for the authority order.
 
-## Extending the Prototype
+| Document | Answers |
+| --- | --- |
+| `docs/INSTR-MBPT-001-project-instructions.md` | The working agreement: vocabulary, invariants, contracts, open decisions |
+| `docs/ARC-MBPT-001-architecture-design.md` | Shape, layers, technology choices, and why alternatives were rejected |
+| `docs/SDD-MBPT-001-software-design.md` | What exactly gets built and what each piece guarantees |
+| `docs/UXS-MBPT-001-user-experience-summary.md` | Who uses it, in what conditions, and the screen principles |
+| `docs/BLD-MBPT-001-build-plan.md` | What happens in what order, and what to do if the first gate fails |
+| `docs/OPEN-DECISIONS.md` | The live list of decisions that block work — **all currently open** |
+| `docs/adr/` | Architecture decision records (001, 003, 004, 005 accepted; 002, 006 open) |
 
-### Adding New Scenarios
+## What happens next (BLD-MBPT-001 §12, the first ten working days)
 
-1. Create a new file in `frontend/src/data/` (e.g., `upsetPatient.js`)
-2. Define the scenario brief, agent prompt, first message, and rubric
-3. Add a matching config in `backend/scenarios/`
-4. Add a scenario selector screen (the architecture supports it)
+Phase 0 engineering setup (days 2–5) is done in this repository: structure, toolchain, one passing core test, the boundary check verified against a deliberate violation, CI, and the schema-validated configuration with `cuff_bladder_fit_standard` left explicitly unset so nothing can silently guess it.
 
-### Swapping the LLM
+What remains is mostly **not engineering**: the decision session for `docs/OPEN-DECISIONS.md`, starting the site permission conversation, and ordering the reference pressure sensor and mount — the items with lead times. Then days 6–10: the reference capture setup, the validation corpus, and the needle laboratory harness, built **before** the estimator so every estimator change is measured rather than eyeballed.
 
-The ElevenLabs agent's underlying LLM can be changed in the dashboard settings. The scoring engine in `backend/scoring.py` can also be switched from OpenAI to Anthropic by updating the API client.
+**The needle estimator is built first, standalone, before any application exists.** It is the decisive technical gate (milestone M1: within 2 mmHg on 95% of frames across three gauges and three lighting conditions), the content annotation tool, and the capture rig validator. There is no outcome in which building it first is wrong.
 
-## Requirements
+## Invariants
 
-- Node.js 18+
-- Python 3.10+
-- ElevenLabs account (free tier works for testing)
-- OpenAI API key (for scoring)
+Twelve non-negotiables live in INSTR-MBPT-001 §2. The ones this repository already enforces structurally: scoring is deterministic (pure core + boundary check), thresholds live in configuration never code (schema-validated, refuses to load rather than defaulting), and the core imports nothing outward. The golden set (Phase 2) makes the rest enforceable in CI.
