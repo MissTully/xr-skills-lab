@@ -10,7 +10,9 @@ import {
   Award,
   Target,
   Lightbulb,
+  Video,
 } from "lucide-react";
+import VideoPlaceholder from "./VideoPlaceholder";
 
 const CATEGORY_META = {
   greeting_hold: { icon: "👋", color: "blue" },
@@ -261,6 +263,20 @@ export default function CoachingDashboard({ transcript, scores, onRetry }) {
           </p>
         </div>
       )}
+
+      {/* Call Recording */}
+      <div className="card">
+        <div className="flex items-center gap-2 mb-3">
+          <Video className="w-5 h-5 text-medical-600" />
+          <h3 className="font-semibold text-gray-900">Call Recording</h3>
+        </div>
+        <VideoPlaceholder
+          variant="playback"
+          label="Session Replay"
+          sublabel="Recorded call playback will appear here"
+          className="w-full aspect-video"
+        />
+      </div>
 
       {/* Transcript Toggle */}
       <div className="card">

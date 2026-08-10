@@ -9,6 +9,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { scenarioBrief } from "../data/margaretEllis";
+import VideoPlaceholder from "./VideoPlaceholder";
 
 export default function PreCallBrief({ onStartCall }) {
   const [holdTime, setHoldTime] = useState(12 * 60); // 12 minutes in seconds
@@ -38,6 +39,14 @@ export default function PreCallBrief({ onStartCall }) {
           Review the patient brief, then pick up the call.
         </p>
       </div>
+
+      {/* Scenario Briefing Video */}
+      <VideoPlaceholder
+        variant="playback"
+        label="Scenario Briefing Video"
+        sublabel="A short intro to this scenario will play here"
+        className="w-full aspect-video"
+      />
 
       {/* Hold Timer — urgent */}
       <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center gap-4">

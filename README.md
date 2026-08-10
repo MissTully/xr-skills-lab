@@ -59,6 +59,14 @@ npm run dev
 
 Navigate to [http://localhost:3000](http://localhost:3000)
 
+## Video Placeholders
+
+All video surfaces (the scenario briefing video, the patient video feed and
+self-view during the call, and the session replay on the coaching dashboard)
+are rendered as placeholder tiles via
+`frontend/src/components/VideoPlaceholder.jsx`. Swap the tile's contents for a
+`<video>` element or WebRTC stream when real video is wired up.
+
 ## Text Fallback Mode
 
 If ElevenLabs keys aren't configured, the app automatically falls back to a **text-based simulation** with scripted responses. This lets you explore the full UI flow (pre-call brief → call → coaching dashboard) without any API keys.
