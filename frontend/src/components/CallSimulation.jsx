@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import AudioVisualizer from "./AudioVisualizer";
 import TranscriptPanel from "./TranscriptPanel";
+import VideoPlaceholder from "./VideoPlaceholder";
 import { scenarioBrief, agentSystemPrompt, agentFirstMessage } from "../data/margaretEllis";
 
 /**
@@ -53,7 +54,7 @@ export default function CallSimulation({ onEndCall }) {
     async function initConversation() {
       try {
         // Dynamically import the SDK (graceful fail if not installed)
-        const { Conversation } = await import("@11labs/client");
+        const { Conversation } = await import("@elevenlabs/client");
 
         // Get signed URL from our backend
         const res = await fetch("/api/signed-url", { method: "POST" });
@@ -264,16 +265,32 @@ export default function CallSimulation({ onEndCall }) {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4" style={{ minHeight: "480px" }}>
         {/* Call Controls (left) */}
         <div className="lg:col-span-2 card flex flex-col items-center justify-between py-8">
-          {/* Patient Avatar & Visualizer */}
-          <div className="text-center space-y-4">
-            <div className="relative mx-auto w-28 h-28">
-              <div className="w-28 h-28 bg-medical-100 rounded-full flex items-center justify-center">
-                <span className="text-4xl">👩‍🦳</span>
+          {/* Patient Video Feed & Visualizer */}
+          <div className="text-center space-y-4 w-full px-4">
+            <VideoPlaceholder
+              sublabel={
+                status === "connected" ? "Patient video feed" : "Waiting to connect..."
+              }
+              isSpeaking={status === "connected" && isSpeaking}
+              className="w-full aspect-video"
+            >
+              <div className="relative mx-auto w-24 h-24">
+                <div className="w-24 h-24 bg-medical-100 rounded-full flex items-center justify-center">
+                  <span className="text-4xl">👩‍🦳</span>
+                </div>
+                {status === "connected" && isSpeaking && (
+                  <div className="absolute inset-0 rounded-full border-4 border-green-400 animate-ripple" />
+                )}
               </div>
-              {status === "connected" && isSpeaking && (
-                <div className="absolute inset-0 rounded-full border-4 border-green-400 animate-ripple" />
-              )}
-            </div>
+            </VideoPlaceholder>
+
+            {/* MA self-view */}
+            <VideoPlaceholder
+              label="You"
+              compact
+              className="w-32 aspect-video mx-auto"
+            />
+
             <div>
               <p className="font-semibold text-gray-900">
                 {scenarioBrief.patient.name}
