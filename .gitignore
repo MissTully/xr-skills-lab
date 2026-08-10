@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+
+# Case media is large and lives outside git for now; manifests are versioned.
+cases/**/*.mp4
+cases/**/*.wav
+cases/**/*.csv

@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Core dependency boundary check
+        run: npm run boundary-check
+      - name: Tests (includes core suite)
+        run: npm test
+      # Added when they exist (BLD-MBPT-001 §2.1 step 5):
+      # - name: Golden set runner        (Phase 2, task 2.7)
+      #   run: npm run golden
+      # - name: Crosswalk checker        (Phase 2, task 2.11)
+      #   run: npm run crosswalk-check
